@@ -1,0 +1,38 @@
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    container_name: shortener-db
+    environment:
+      POSTGRES_DB: shortener
+      POSTGRES_USER: ${DB_USER:-shortener}
+      POSTGRES_PASSWORD: ${DB_PASS:-shortener}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-shortener} -d shortener"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: shortener-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/shortener
+      DB_USER: ${DB_USER:-shortener}
+      DB_PASS: ${DB_PASS:-shortener}
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-changeme}
+    ports:
+      - "8080:8080"
+    restart: on-failure
+
+volumes:
+  pgdata:
