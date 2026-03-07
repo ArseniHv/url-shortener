@@ -44,6 +44,8 @@ App is available at `http://localhost:8080`
 
 ## API Reference
 
+> **Windows users:** replace single quotes `'` with double quotes `"` and escape inner quotes with `\"` in curl commands.
+
 ### POST /api/urls — Create a short URL (public)
 ```bash
 curl -X POST http://localhost:8080/api/urls \
@@ -102,6 +104,13 @@ Response: `204 No Content`
 ```bash
 curl http://localhost:8080/actuator/health
 ```
+## Link Management
+
+| Scenario | How |
+|---|---|
+| Link that lasts forever | Don't set `expiresAt` (default) |
+| Link that auto-expires | Set `expiresAt` when creating |
+| Disable a link immediately | Use the DELETE endpoint |
 
 ## Running Tests
 ```bash
@@ -129,3 +138,4 @@ Request
 | `DB_PASS` | Database password | `shortener` |
 | `BASE_URL` | Public base URL for short links | `http://localhost:8080` |
 | `ADMIN_API_KEY` | API key for admin endpoints | `changeme-in-production` |
+| `app.rate-limit.requests-per-minute` | Max URL creations per IP per minute | `30` |
