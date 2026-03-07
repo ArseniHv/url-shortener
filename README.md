@@ -2,7 +2,7 @@
 
 > A URL shortener project built with Java 21, Spring Boot 3, PostgreSQL, and Docker.
 
-[![CI](https://github.com/ArseniHv/url-shortener/actions/workflows/ci.yml/badge.svg)](https://github.com/ArseniHv/url-shortener/actions)
+[![CI](https://github.com/ArseniHv/url-shortener/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ArseniHv/url-shortener/actions)
 
 ## What it does
 
