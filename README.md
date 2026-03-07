@@ -118,10 +118,3 @@ Request
 | `DB_PASS` | Database password | `shortener` |
 | `BASE_URL` | Public base URL for short links | `http://localhost:8080` |
 | `ADMIN_API_KEY` | API key for admin endpoints | `changeme-in-production` |
-
-## CV Talking Points
-
-- Built a REST API handling URL shortening with Base62 encoding of DB sequences — zero collision risk by design
-- Implemented per-IP sliding-window rate limiting and API key authentication as stateless servlet filters
-- Covered service layer with JUnit 5 + Mockito unit tests and full HTTP layer with Testcontainers integration tests against real PostgreSQL
-- Containerized with Docker multi-stage build; automated CI/CD via GitHub Actions running on every push
