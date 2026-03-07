@@ -1,22 +1,31 @@
 package com.urlshortener.shortener.integration;
 
-import com.urlshortener.shortener.dto.CreateUrlRequest;
-import com.urlshortener.shortener.dto.UrlResponse;
-import com.urlshortener.shortener.dto.UrlStatsResponse;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.client.RestTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import com.urlshortener.shortener.dto.CreateUrlRequest;
+import com.urlshortener.shortener.dto.UrlResponse;
+import com.urlshortener.shortener.dto.UrlStatsResponse;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -46,11 +55,19 @@ class UrlIntegrationIT {
     @Autowired
     TestRestTemplate restTemplate;
 
-    private TestRestTemplate noRedirectTemplate() {
-        return new TestRestTemplate(
-                new RestTemplateBuilder(),
-                null, null,
-                TestRestTemplate.HttpClientOption.DONT_FOLLOW_REDIRECTS);
+    private RestTemplate noRedirectRestTemplate;
+
+    @BeforeEach
+    void setUpNoRedirect() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory() {
+            @Override
+            protected void prepareConnection(HttpURLConnection connection,
+                                             String httpMethod) throws IOException {
+                super.prepareConnection(connection, httpMethod);
+                connection.setInstanceFollowRedirects(false);
+            }
+        };
+        noRedirectRestTemplate = new RestTemplate(factory);
     }
 
     private String base() {
@@ -104,7 +121,7 @@ class UrlIntegrationIT {
         var request = new CreateUrlRequest("https://www.example.com", "redir-test", null);
         restTemplate.postForEntity(base() + "/api/urls", request, UrlResponse.class);
 
-        ResponseEntity<Void> response = noRedirectTemplate().exchange(
+        ResponseEntity<Void> response = noRedirectRestTemplate.exchange(
                 base() + "/redir-test",
                 HttpMethod.GET,
                 HttpEntity.EMPTY,

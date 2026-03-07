@@ -23,9 +23,20 @@ Supports custom aliases, expiry dates, and admin-key-protected management endpoi
 | Tests | JUnit 5 + Mockito + Testcontainers |
 | CI | GitHub Actions |
 
+## Requirements
+
+**To run only:**
+- Docker Desktop
+
+**To run and develop:**
+- Docker Desktop
+- JDK 21
+- Maven 3.9+
+- IntelliJ IDEA (recommended) or VS Code
+
 ## Quick Start
 ```bash
-cp .env.example .env        # set ADMIN_API_KEY to something secret
+cp .env.example .env        # set your own ADMIN_API_KEY
 docker compose up --build
 ```
 
