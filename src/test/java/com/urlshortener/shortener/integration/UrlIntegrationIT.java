@@ -1,25 +1,22 @@
 package com.urlshortener.shortener.integration;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import com.urlshortener.shortener.dto.CreateUrlRequest;
+import com.urlshortener.shortener.dto.UrlResponse;
+import com.urlshortener.shortener.dto.UrlStatsResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.http.*;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import com.urlshortener.shortener.dto.CreateUrlRequest;
-import com.urlshortener.shortener.dto.UrlResponse;
-import com.urlshortener.shortener.dto.UrlStatsResponse;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -34,13 +31,13 @@ class UrlIntegrationIT {
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url",      postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("app.admin-api-key",          () -> "test-key");
-        registry.add("app.base-url",               () -> "http://localhost");
+        registry.add("spring.datasource.url",         postgres::getJdbcUrl);
+        registry.add("spring.datasource.username",    postgres::getUsername);
+        registry.add("spring.datasource.password",    postgres::getPassword);
+        registry.add("app.admin-api-key",             () -> "test-key");
+        registry.add("app.base-url",                  () -> "http://localhost");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("spring.flyway.enabled",      () -> "true");
+        registry.add("spring.flyway.enabled",         () -> "true");
     }
 
     @LocalServerPort
@@ -48,6 +45,13 @@ class UrlIntegrationIT {
 
     @Autowired
     TestRestTemplate restTemplate;
+
+    private TestRestTemplate noRedirectTemplate() {
+        return new TestRestTemplate(
+                new RestTemplateBuilder(),
+                null, null,
+                TestRestTemplate.HttpClientOption.DONT_FOLLOW_REDIRECTS);
+    }
 
     private String base() {
         return "http://localhost:" + port;
@@ -89,7 +93,6 @@ class UrlIntegrationIT {
         var request = new CreateUrlRequest("https://www.example.com", "dup-alias", null);
         restTemplate.postForEntity(base() + "/api/urls", request, UrlResponse.class);
 
-        // Second request with same alias
         ResponseEntity<String> response = restTemplate.postForEntity(
                 base() + "/api/urls", request, String.class);
 
@@ -98,12 +101,10 @@ class UrlIntegrationIT {
 
     @Test
     void redirect_validCode_returns302() {
-        // Create first
         var request = new CreateUrlRequest("https://www.example.com", "redir-test", null);
         restTemplate.postForEntity(base() + "/api/urls", request, UrlResponse.class);
 
-        // TestRestTemplate does NOT follow redirects by default when using exchange
-        ResponseEntity<Void> response = restTemplate.exchange(
+        ResponseEntity<Void> response = noRedirectTemplate().exchange(
                 base() + "/redir-test",
                 HttpMethod.GET,
                 HttpEntity.EMPTY,
@@ -125,11 +126,9 @@ class UrlIntegrationIT {
 
     @Test
     void getStats_withValidApiKey_returnsStats() {
-        // Create
         var request = new CreateUrlRequest("https://www.stats-test.com", "stats-alias", null);
         restTemplate.postForEntity(base() + "/api/urls", request, UrlResponse.class);
 
-        // Fetch stats
         ResponseEntity<UrlStatsResponse> response = restTemplate.exchange(
                 base() + "/api/urls/stats-alias/stats",
                 HttpMethod.GET,
@@ -152,11 +151,9 @@ class UrlIntegrationIT {
 
     @Test
     void deleteShortUrl_withValidApiKey_returns204() {
-        // Create
         var request = new CreateUrlRequest("https://www.delete-test.com", "del-alias", null);
         restTemplate.postForEntity(base() + "/api/urls", request, UrlResponse.class);
 
-        // Delete
         ResponseEntity<Void> response = restTemplate.exchange(
                 base() + "/api/urls/del-alias",
                 HttpMethod.DELETE,
