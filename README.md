@@ -139,3 +139,4 @@ Request
 | `BASE_URL` | Public base URL for short links | `http://localhost:8080` |
 | `ADMIN_API_KEY` | API key for admin endpoints | `changeme-in-production` |
 | `app.rate-limit.requests-per-minute` | Max URL creations per IP per minute | `30` |
+| `app.rate-limit.trust-forwarded-for` | Take the client IP from `X-Forwarded-For` (only behind a proxy that sets it; otherwise clients could spoof it) | `false` |
